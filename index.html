@@ -537,6 +537,8 @@
         /* --- News: frosted corner with a PLAY button (the game loads only when pressed) --- */
         .news-stage { position: relative; border-radius: 1rem; transition: height .55s cubic-bezier(.3, .8, .3, 1); }
         .news-stage .news-list:hover { transform: none; }
+        .news-scroll { overflow-y: auto; scrollbar-gutter: stable; }
+        .news-scroll:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
         .news-veil {
             display: none; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden;
             -webkit-backdrop-filter: blur(9px) saturate(160%); backdrop-filter: blur(9px) saturate(160%);
@@ -823,8 +825,13 @@
                 <i class="fa fa-bullhorn mr-3 text-[#a47a35]"></i>News
             </h2>
             <div class="news-stage" id="news-stage">
-            <div class="glass-card rounded-2xl p-6 space-y-3 news-list">
-                    <div class="flex items-start">
+            <div class="glass-card rounded-2xl p-6 news-list">
+                <div class="news-scroll space-y-3" role="region" aria-label="News archive" tabindex="0">
+                <div class="flex items-start">
+                    <span class="text-gray-500 font-mono text-sm w-24 pt-0.5 shrink-0"><strong>2026.11</strong></span>
+                    <span class="text-gray-700 text-sm">🎉🎉 EarTymp is accepted by <strong>ACM MobiCom 2027</strong>.</span>
+                </div>
+                <div class="flex items-start">
                     <span class="text-gray-500 font-mono text-sm w-24 pt-0.5 shrink-0">2026.08</span>
                     <span class="text-gray-700 text-sm"> 🎉🎉 AmbientRider is accepted by <strong>ACM MobiCom 2026</strong>. See you in Austin, TX!</span>
                 </div>
@@ -863,6 +870,7 @@
                 <div class="flex items-start">
                     <span class="text-gray-500 font-mono text-sm w-24 pt-0.5 shrink-0">2023.06</span>
                     <span class="text-gray-700 text-sm">🎉🎉 GPSMirror is accepted by <strong>MobiCom 2023</strong>.</span>
+                </div>
                 </div>
             </div>
             <div class="news-veil" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -1141,6 +1149,7 @@
                         <li><details><summary>IEEE Transactions on Mobile Computing (TMC)</summary><span class="reviewer-years">2024, 2025, 2026</span></details></li>
                         <li><details><summary>IEEE Internet of Things Journal (IoT-J)</summary><span class="reviewer-years">2024, 2025</span></details></li>
                         <li><details><summary>IEEE Transactions on Wireless Communications (TWC)</summary><span class="reviewer-years">2026</span></details></li>
+                        <li><details><summary>IEEE Journal on Selected Areas in Communications (JSAC)</summary><span class="reviewer-years">2026</span></details></li>
                         <li><details><summary>IEEE Transactions on Communications (TCOM)</summary><span class="reviewer-years">2026</span></details></li>
                         <li><details><summary>ACM IMWUT</summary><span class="reviewer-years">2023, 2024, 2025, 2026</span></details></li>
                         <li><details><summary>IEEE/ACM Transactions on Networking (ToN)</summary><span class="reviewer-years">2024, 2025</span></details></li>
@@ -1358,11 +1367,25 @@
             }
         });
 
-        // --- News Flight: the list stays as is; PLAY loads a small three.js game in its place ---
+        // --- News archive and News Flight ---
         (function () {
             var stage = document.getElementById('news-stage');
             var btn = document.getElementById('news-play');
             if (!stage || !btn) return;
+            const archive = stage.querySelector('.news-scroll');
+            const recentLimit = 10;
+            const recentRows = Array.from(archive.children).slice(0, recentLimit);
+            if (archive.children.length > recentLimit) {
+                // Measure the rows after wrapping so the tenth entry fits at every width.
+                function fitRecentNews() {
+                    const first = recentRows[0].getBoundingClientRect();
+                    const last = recentRows[recentLimit - 1].getBoundingClientRect();
+                    archive.style.maxHeight = Math.ceil(last.bottom - first.top) + 'px';
+                }
+                fitRecentNews();
+                const observer = new ResizeObserver(fitRecentNews);
+                recentRows.forEach(row => observer.observe(row));
+            }
             var glOk = false;
             try {
                 var probe = document.createElement('canvas').getContext('webgl2');
@@ -1403,7 +1426,7 @@
                     return;
                 }
                 busy = true;
-                var news = Array.prototype.map.call(stage.querySelectorAll('.news-list > div'), function (row) {
+                var news = recentRows.map(function (row) {
                     return { date: row.children[0].textContent.trim(), html: row.children[1].innerHTML.replace(/^\s*(?:🎉\s*)+/, '').trim() };
                 });
                 stage.style.height = stage.offsetHeight + 'px';
