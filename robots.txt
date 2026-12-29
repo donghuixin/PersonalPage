@@ -1,0 +1,13 @@
+# Anthropic crawler opt-out
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
+# Other crawlers retain normal access.
+User-agent: *
+Allow: /
